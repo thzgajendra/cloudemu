@@ -8,6 +8,41 @@ Legend: ✅ verified via a real SDK · `·` supported but not yet compat-tested 
 
 Each service's summary breaks the verified counts out per SDK/language. Only languages with compat tests today appear; more rows land as their suites are added.
 
+## apprunner
+
+| Operation | AWS (AppRunner) |
+|---|---|
+| CreateAutoScalingConfiguration | ✅ |
+| CreateConnection | ✅ |
+| CreateObservabilityConfiguration | ✅ |
+| CreateService | ✅ |
+| CreateVpcConnector | ✅ |
+| DeleteAutoScalingConfiguration | ✅ |
+| DeleteConnection | ✅ |
+| DeleteObservabilityConfiguration | ✅ |
+| DeleteService | ✅ |
+| DeleteVpcConnector | ✅ |
+| DescribeAutoScalingConfiguration | ✅ |
+| DescribeObservabilityConfiguration | ✅ |
+| DescribeService | ✅ |
+| DescribeVpcConnector | ✅ |
+| ListAutoScalingConfigurations | ✅ |
+| ListConnections | ✅ |
+| ListObservabilityConfigurations | ✅ |
+| ListOperations | ✅ |
+| ListServices | ✅ |
+| ListTagsForResource | ✅ |
+| ListVpcConnectors | ✅ |
+| PauseService | ✅ |
+| ResumeService | ✅ |
+| StartDeployment | ✅ |
+| TagResource | ✅ |
+| UntagResource | ✅ |
+| UpdateService | ✅ |
+
+**apprunner verified per language:**
+- Go: AWS 27/27
+
 ## cache
 
 | Operation | AWS (ElastiCache) | Azure (Cache) | GCP (Memorystore) |

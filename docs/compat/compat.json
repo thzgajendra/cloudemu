@@ -1,5 +1,356 @@
 [
   {
+    "service": "apprunner",
+    "operation": "CreateAutoScalingConfiguration",
+    "providers": {
+      "aws": {
+        "native": "AppRunner",
+        "clients": {
+          "sdkGo": "pass"
+        }
+      }
+    },
+    "status": "green"
+  },
+  {
+    "service": "apprunner",
+    "operation": "CreateConnection",
+    "providers": {
+      "aws": {
+        "native": "AppRunner",
+        "clients": {
+          "sdkGo": "pass"
+        }
+      }
+    },
+    "status": "green"
+  },
+  {
+    "service": "apprunner",
+    "operation": "CreateObservabilityConfiguration",
+    "providers": {
+      "aws": {
+        "native": "AppRunner",
+        "clients": {
+          "sdkGo": "pass"
+        }
+      }
+    },
+    "status": "green"
+  },
+  {
+    "service": "apprunner",
+    "operation": "CreateService",
+    "providers": {
+      "aws": {
+        "native": "AppRunner",
+        "clients": {
+          "sdkGo": "pass"
+        }
+      }
+    },
+    "status": "green"
+  },
+  {
+    "service": "apprunner",
+    "operation": "CreateVpcConnector",
+    "providers": {
+      "aws": {
+        "native": "AppRunner",
+        "clients": {
+          "sdkGo": "pass"
+        }
+      }
+    },
+    "status": "green"
+  },
+  {
+    "service": "apprunner",
+    "operation": "DeleteAutoScalingConfiguration",
+    "providers": {
+      "aws": {
+        "native": "AppRunner",
+        "clients": {
+          "sdkGo": "pass"
+        }
+      }
+    },
+    "status": "green"
+  },
+  {
+    "service": "apprunner",
+    "operation": "DeleteConnection",
+    "providers": {
+      "aws": {
+        "native": "AppRunner",
+        "clients": {
+          "sdkGo": "pass"
+        }
+      }
+    },
+    "status": "green"
+  },
+  {
+    "service": "apprunner",
+    "operation": "DeleteObservabilityConfiguration",
+    "providers": {
+      "aws": {
+        "native": "AppRunner",
+        "clients": {
+          "sdkGo": "pass"
+        }
+      }
+    },
+    "status": "green"
+  },
+  {
+    "service": "apprunner",
+    "operation": "DeleteService",
+    "providers": {
+      "aws": {
+        "native": "AppRunner",
+        "clients": {
+          "sdkGo": "pass"
+        }
+      }
+    },
+    "status": "green"
+  },
+  {
+    "service": "apprunner",
+    "operation": "DeleteVpcConnector",
+    "providers": {
+      "aws": {
+        "native": "AppRunner",
+        "clients": {
+          "sdkGo": "pass"
+        }
+      }
+    },
+    "status": "green"
+  },
+  {
+    "service": "apprunner",
+    "operation": "DescribeAutoScalingConfiguration",
+    "providers": {
+      "aws": {
+        "native": "AppRunner",
+        "clients": {
+          "sdkGo": "pass"
+        }
+      }
+    },
+    "status": "green"
+  },
+  {
+    "service": "apprunner",
+    "operation": "DescribeObservabilityConfiguration",
+    "providers": {
+      "aws": {
+        "native": "AppRunner",
+        "clients": {
+          "sdkGo": "pass"
+        }
+      }
+    },
+    "status": "green"
+  },
+  {
+    "service": "apprunner",
+    "operation": "DescribeService",
+    "providers": {
+      "aws": {
+        "native": "AppRunner",
+        "clients": {
+          "sdkGo": "pass"
+        }
+      }
+    },
+    "status": "green"
+  },
+  {
+    "service": "apprunner",
+    "operation": "DescribeVpcConnector",
+    "providers": {
+      "aws": {
+        "native": "AppRunner",
+        "clients": {
+          "sdkGo": "pass"
+        }
+      }
+    },
+    "status": "green"
+  },
+  {
+    "service": "apprunner",
+    "operation": "ListAutoScalingConfigurations",
+    "providers": {
+      "aws": {
+        "native": "AppRunner",
+        "clients": {
+          "sdkGo": "pass"
+        }
+      }
+    },
+    "status": "green"
+  },
+  {
+    "service": "apprunner",
+    "operation": "ListConnections",
+    "providers": {
+      "aws": {
+        "native": "AppRunner",
+        "clients": {
+          "sdkGo": "pass"
+        }
+      }
+    },
+    "status": "green"
+  },
+  {
+    "service": "apprunner",
+    "operation": "ListObservabilityConfigurations",
+    "providers": {
+      "aws": {
+        "native": "AppRunner",
+        "clients": {
+          "sdkGo": "pass"
+        }
+      }
+    },
+    "status": "green"
+  },
+  {
+    "service": "apprunner",
+    "operation": "ListOperations",
+    "providers": {
+      "aws": {
+        "native": "AppRunner",
+        "clients": {
+          "sdkGo": "pass"
+        }
+      }
+    },
+    "status": "green"
+  },
+  {
+    "service": "apprunner",
+    "operation": "ListServices",
+    "providers": {
+      "aws": {
+        "native": "AppRunner",
+        "clients": {
+          "sdkGo": "pass"
+        }
+      }
+    },
+    "status": "green"
+  },
+  {
+    "service": "apprunner",
+    "operation": "ListTagsForResource",
+    "providers": {
+      "aws": {
+        "native": "AppRunner",
+        "clients": {
+          "sdkGo": "pass"
+        }
+      }
+    },
+    "status": "green"
+  },
+  {
+    "service": "apprunner",
+    "operation": "ListVpcConnectors",
+    "providers": {
+      "aws": {
+        "native": "AppRunner",
+        "clients": {
+          "sdkGo": "pass"
+        }
+      }
+    },
+    "status": "green"
+  },
+  {
+    "service": "apprunner",
+    "operation": "PauseService",
+    "providers": {
+      "aws": {
+        "native": "AppRunner",
+        "clients": {
+          "sdkGo": "pass"
+        }
+      }
+    },
+    "status": "green"
+  },
+  {
+    "service": "apprunner",
+    "operation": "ResumeService",
+    "providers": {
+      "aws": {
+        "native": "AppRunner",
+        "clients": {
+          "sdkGo": "pass"
+        }
+      }
+    },
+    "status": "green"
+  },
+  {
+    "service": "apprunner",
+    "operation": "StartDeployment",
+    "providers": {
+      "aws": {
+        "native": "AppRunner",
+        "clients": {
+          "sdkGo": "pass"
+        }
+      }
+    },
+    "status": "green"
+  },
+  {
+    "service": "apprunner",
+    "operation": "TagResource",
+    "providers": {
+      "aws": {
+        "native": "AppRunner",
+        "clients": {
+          "sdkGo": "pass"
+        }
+      }
+    },
+    "status": "green"
+  },
+  {
+    "service": "apprunner",
+    "operation": "UntagResource",
+    "providers": {
+      "aws": {
+        "native": "AppRunner",
+        "clients": {
+          "sdkGo": "pass"
+        }
+      }
+    },
+    "status": "green"
+  },
+  {
+    "service": "apprunner",
+    "operation": "UpdateService",
+    "providers": {
+      "aws": {
+        "native": "AppRunner",
+        "clients": {
+          "sdkGo": "pass"
+        }
+      }
+    },
+    "status": "green"
+  },
+  {
     "service": "cache",
     "operation": "CreateCache",
     "providers": {
