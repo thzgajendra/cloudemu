@@ -303,6 +303,8 @@ func (m *Mock) GetUser(ctx context.Context, instance, name string) (*rdsdriver.U
 }
 
 // GetUserAtHost returns the database user of that name and, on MySQL, host.
+//
+//cloudemu:name GetUser
 func (m *Mock) GetUserAtHost(ctx context.Context, instance, name, host string) (*rdsdriver.User, error) {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
@@ -364,6 +366,7 @@ func (m *Mock) DeleteUser(ctx context.Context, instance, name string) error {
 
 // DeleteUserAtHost removes the database user of that name and, on MySQL, host.
 //
+//cloudemu:name DeleteUser
 //cloudemu:operation sqladmin
 func (m *Mock) DeleteUserAtHost(ctx context.Context, instance, name, host string) error {
 	m.mu.Lock()
@@ -491,6 +494,7 @@ func (m *Mock) FailoverInstance(ctx context.Context, id string) error {
 // settingsVersion it last read; any other version than the current one is
 // refused.
 //
+//cloudemu:name FailoverInstance
 //cloudemu:operation sqladmin
 func (m *Mock) FailoverInstanceAtVersion(ctx context.Context, id string, settingsVersion int64) error {
 	inst, err := m.failoverCandidate(ctx, id)

@@ -135,7 +135,10 @@ func (m *Mock) ReconcileEngines(ctx context.Context) error {
 
 	m.separateDatabases(ctx)
 
-	return reconcile.Each("instance", m.instances.Keys(), func(key string) error {
+	keys := m.instances.Keys()
+	slices.Sort(keys)
+
+	return reconcile.Each("instance", keys, func(key string) error {
 		_, name, _ := scope.Split(key)
 
 		release := m.engineOps.HoldKeys(ctx, name)

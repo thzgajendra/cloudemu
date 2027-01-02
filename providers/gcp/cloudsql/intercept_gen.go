@@ -278,7 +278,7 @@ func (a *API) DeleteUserAtHost(ctx context.Context, instance string, name string
 		return a.Mock.DeleteUserAtHost(ctx, instance, name, host)
 	}
 
-	return intercept.CallEOp(ctx, a.chain, config.Op{Service: "cloudsql", Native: a.native, Operation: "DeleteUserAtHost", CanFail: true, OpKind: "sqladmin"},
+	return intercept.CallEOp(ctx, a.chain, config.Op{Service: "cloudsql", Native: a.native, Operation: "DeleteUser", CanFail: true, OpKind: "sqladmin"},
 		func() map[string]any { return map[string]any{"instance": instance, "name": name, "host": host} },
 		func(ctx context.Context) error { return a.Mock.DeleteUserAtHost(ctx, instance, name, host) },
 		func(ctx context.Context) (opdriver.Start, bool) {
@@ -364,7 +364,7 @@ func (a *API) FailoverInstanceAtVersion(ctx context.Context, id string, settings
 		return a.Mock.FailoverInstanceAtVersion(ctx, id, settingsVersion)
 	}
 
-	return intercept.CallEOp(ctx, a.chain, config.Op{Service: "cloudsql", Native: a.native, Operation: "FailoverInstanceAtVersion", CanFail: true, OpKind: "sqladmin"},
+	return intercept.CallEOp(ctx, a.chain, config.Op{Service: "cloudsql", Native: a.native, Operation: "FailoverInstance", CanFail: true, OpKind: "sqladmin"},
 		func() map[string]any { return map[string]any{"id": id, "settingsVersion": settingsVersion} },
 		func(ctx context.Context) error { return a.Mock.FailoverInstanceAtVersion(ctx, id, settingsVersion) },
 		func(ctx context.Context) (opdriver.Start, bool) {
@@ -419,7 +419,7 @@ func (a *API) GetUserAtHost(ctx context.Context, instance string, name string, h
 		return a.Mock.GetUserAtHost(ctx, instance, name, host)
 	}
 
-	return intercept.Call1(ctx, a.chain, config.Op{Service: "cloudsql", Native: a.native, Operation: "GetUserAtHost", CanFail: true},
+	return intercept.Call1(ctx, a.chain, config.Op{Service: "cloudsql", Native: a.native, Operation: "GetUser", CanFail: true},
 		func() map[string]any { return map[string]any{"instance": instance, "name": name, "host": host} },
 		func(ctx context.Context) (*rdsdriver.User, error) {
 			return a.Mock.GetUserAtHost(ctx, instance, name, host)

@@ -2,6 +2,7 @@ package cloudsql_test
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"slices"
 	"strings"
@@ -12,6 +13,8 @@ import (
 	sqladmin "google.golang.org/api/sqladmin/v1"
 
 	"github.com/stackshy/cloudemu/v2/config"
+	cerrors "github.com/stackshy/cloudemu/v2/errors"
+	"github.com/stackshy/cloudemu/v2/features/inject"
 )
 
 func mustCreateInstance(t *testing.T, svc *sqladmin.Service, project, name string) {
@@ -493,5 +496,44 @@ func TestSDKCloudSQLSslCertInsertRules(t *testing.T) {
 
 	if _, err := insert("pg", "client"); err != nil {
 		t.Fatalf("commonName of a deleted certificate: %v", err)
+	}
+}
+
+// TestSDKCallsKeepTheirOperationNames injects faults by the names the calls
+// always had. A refused delete leaves the user.
+func TestSDKCallsKeepTheirOperationNames(t *testing.T) {
+	inj := inject.NewInjector()
+	svc, project := newSDKClient(t, config.WithInterceptors(inj))
+	mustCreateInstance(t, svc, project, "pg")
+
+	if _, err := svc.Users.Insert(project, "pg", &sqladmin.User{Name: "alice", Password: "pw"}).Do(); err != nil {
+		t.Fatal(err)
+	}
+
+	for _, op := range []string{"GetUser", "DeleteUser", "FailoverInstance"} {
+		inj.Set(inject.Rule{Operation: op}, cerrors.New(cerrors.Throttled, "injected"), inject.Always{})
+	}
+
+	wantThrottled := func(call string, err error) {
+		t.Helper()
+
+		var apiErr *googleapi.Error
+		if !errors.As(err, &apiErr) || apiErr.Code != http.StatusTooManyRequests {
+			t.Errorf("%s: %v, want 429", call, err)
+		}
+	}
+
+	_, err := svc.Users.Get(project, "pg", "alice").Do()
+	wantThrottled("get user", err)
+
+	_, err = svc.Users.Delete(project, "pg").Name("alice").Do()
+	wantThrottled("delete user", err)
+
+	_, err = svc.Instances.Failover(project, "pg", &sqladmin.InstancesFailoverRequest{}).Do()
+	wantThrottled("failover", err)
+
+	users, err := svc.Users.List(project, "pg").Do()
+	if err != nil || !slices.ContainsFunc(users.Items, func(u *sqladmin.User) bool { return u.Name == "alice" }) {
+		t.Errorf("users after the refused delete = %+v, %v", users, err)
 	}
 }
