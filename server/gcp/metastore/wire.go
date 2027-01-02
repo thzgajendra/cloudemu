@@ -2,33 +2,14 @@ package metastore
 
 import (
 	"encoding/json"
-	"io"
 	"net/http"
 	"time"
 
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
+	"github.com/stackshy/cloudemu/v2/server/wire/gcpenum"
 	"github.com/stackshy/cloudemu/v2/server/wire/gcprest"
 	msdriver "github.com/stackshy/cloudemu/v2/services/metastore/driver"
 )
-
-// maxBodyBytes caps a decoded request body.
-const maxBodyBytes = 8 << 20
-
-// outputKeys are the computed / output-only body keys CloudEmu owns. They are
-// stripped from an incoming request body so a caller cannot pin them. name,
-// createTime, and updateTime are re-injected from the driver's computed identity
-// on every read. uid, endpointUri, artifactGcsUri, state, and stateMessage are
-// also output-only, but rather than being re-derived on every read they are
-// seeded once at create (see seedService) and thereafter round-trip as stable
-// stored passthrough values, so the create response and every later GET report
-// identical values (the classic Dataproc Metastore drift point).
-//
-//nolint:gochecknoglobals // immutable lookup set
-var outputKeys = map[string]bool{
-	"name": true, "createTime": true, "updateTime": true,
-	"uid": true, "endpointUri": true, "artifactGcsUri": true,
-	"state": true, "stateMessage": true, "metadataManagementActivity": true,
-}
 
 // operationJSON mirrors google.longrunning.Operation. Mutating ops complete
 // inline, so `done` is always true; `response` carries the resulting service
@@ -40,41 +21,15 @@ type operationJSON struct {
 	Response json.RawMessage `json:"response,omitempty"`
 }
 
-// decodeBody reads the request body once, normalizes integer enums to their
-// canonical names, and returns the caller-supplied fields with the output-only
-// keys stripped. The trailing segment of any body `name` is returned so a create
-// can fall back to it when the serviceId query param is absent.
-func decodeBody(w http.ResponseWriter, r *http.Request) (fields map[string]json.RawMessage, bodyName string, ok bool) {
-	raw, err := io.ReadAll(io.LimitReader(r.Body, maxBodyBytes))
-	if err != nil {
-		gcprest.WriteCErr(w, cerrors.New(cerrors.InvalidArgument, "reading request body: "+err.Error()))
-		return nil, "", false
+// decodeBody normalizes GAPIC integer enums before the provider validates
+// their names. Only declared paths are enums, even in a body with map keys.
+func decodeBody(w http.ResponseWriter, r *http.Request) (map[string]json.RawMessage, bool) {
+	fields := map[string]json.RawMessage{}
+	if !gcpenum.DecodeJSON(w, r, &fields, enumFields()) {
+		return nil, false
 	}
 
-	all := map[string]json.RawMessage{}
-
-	if len(raw) > 0 {
-		if err := json.Unmarshal(normalizeEnumNumbers(raw), &all); err != nil {
-			gcprest.WriteCErr(w, cerrors.New(cerrors.InvalidArgument, "malformed JSON body: "+err.Error()))
-			return nil, "", false
-		}
-	}
-
-	if n, has := all["name"]; has {
-		_ = json.Unmarshal(n, &bodyName)
-	}
-
-	out := make(map[string]json.RawMessage, len(all))
-
-	for k, v := range all {
-		if outputKeys[k] {
-			continue
-		}
-
-		out[k] = v
-	}
-
-	return out, bodyName, true
+	return fields, true
 }
 
 // toResourceJSON renders a driver service as metastore/v1 wire JSON, merging the
@@ -95,6 +50,11 @@ func toResourceJSON(r *msdriver.Resource) (json.RawMessage, error) {
 
 	m := make(map[string]json.RawMessage, capHint)
 	for k, v := range r.Fields {
+		// Proto JSON omits the empty string default even when explicitly set.
+		if k == "stateMessage" && string(v) == `""` {
+			continue
+		}
+
 		m[k] = v
 	}
 

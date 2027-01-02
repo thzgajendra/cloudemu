@@ -41,7 +41,7 @@ const (
 // fills the Computed top-level server defaults so a GET reports them stably
 // across refreshes, the classic Dataproc Metastore drift point. A
 // caller-supplied value is always left untouched; only an absent field is
-// defaulted. The output-only identity fields (state, stateMessage, uid,
+// defaulted. The output-only identity fields (state, uid,
 // endpointUri, artifactGcsUri) are minted here once and stored; port,
 // databaseType, releaseChannel, and tier take the real API defaults. The nested
 // telemetryConfig/hiveMetastoreConfig blocks are intentionally left untouched
@@ -51,12 +51,12 @@ func seedService(fields map[string]json.RawMessage, name string) {
 	seedString(fields, "releaseChannel", defaultReleaseChannel)
 	seedString(fields, "tier", defaultTier)
 	seedString(fields, "state", activeState)
-	seedString(fields, "stateMessage", "")
+
 	seedInt(fields, "port", defaultPort)
 
 	seedString(fields, "uid", deriveUID(name))
 	seedString(fields, "artifactGcsUri", deriveArtifactGcsURI(name))
-	seedString(fields, "endpointUri", deriveEndpointURI(name, effectivePort(fields)))
+	refreshEndpoint(fields, name)
 }
 
 // seedString fills fields[key] with a default string only when the key is
@@ -111,13 +111,15 @@ func deriveArtifactGcsURI(name string) string {
 	return "gs://gcs-metastore-" + h[0:20] + "/hive-metastore"
 }
 
-// deriveEndpointURI mints the stable Thrift endpoint URI a service reports,
-// deterministically from the name and its effective port. The real API returns a
-// thrift://<host>:<port> endpoint; CloudEmu mirrors that shape stably.
-func deriveEndpointURI(name string, port int) string {
-	h := hex.EncodeToString(sha256sum(name))
+// refreshEndpoint keeps the endpoint protocol and port in sync with the service.
+func refreshEndpoint(fields object, name string) {
+	scheme := "thrift://"
+	if string(fieldValue(fields, "hiveMetastoreConfig.endpointProtocol")) == `"GRPC"` {
+		scheme = "https://"
+	}
 
-	return "thrift://" + h[0:20] + ".metastore.cloudemu.internal:" + strconv.Itoa(port)
+	host := hex.EncodeToString(sha256sum(name))[:20] + ".metastore.cloudemu.internal"
+	fields["endpointUri"] = json.RawMessage(`"` + scheme + host + ":" + strconv.Itoa(effectivePort(fields)) + `"`)
 }
 
 // sha256sum returns the SHA-256 digest of s, the deterministic basis for every

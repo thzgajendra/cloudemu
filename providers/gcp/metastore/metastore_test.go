@@ -81,7 +81,7 @@ func TestServiceListScoping(t *testing.T) {
 	m := newMock(t)
 	ctx := context.Background()
 
-	for _, id := range []string{"a", "b"} {
+	for _, id := range []string{"aa", "bb"} {
 		if _, _, err := m.CreateService(ctx, &msdriver.Config{
 			Project: "p", Location: "us-central1", ID: id,
 		}); err != nil {
@@ -91,7 +91,7 @@ func TestServiceListScoping(t *testing.T) {
 
 	// A service in a different region must not leak into the scope.
 	if _, _, err := m.CreateService(ctx, &msdriver.Config{
-		Project: "p", Location: "europe-west1", ID: "c",
+		Project: "p", Location: "europe-west1", ID: "cc",
 	}); err != nil {
 		t.Fatalf("create c: %v", err)
 	}
@@ -204,5 +204,39 @@ func TestSnapshotRestoreRoundTrip(t *testing.T) {
 
 	if string(got.Fields["tier"]) != `"ENTERPRISE"` {
 		t.Fatalf("restored service missing tier: %s", got.Fields["tier"])
+	}
+}
+
+// TestCreateReplayScope verifies that a retry reads the original result
+// even after an update, without affecting another project's service.
+func TestCreateReplayScope(t *testing.T) {
+	m := newMock(t)
+	ctx := context.Background()
+	cfg := &msdriver.Config{
+		Project: "p", Location: "us-central1", ID: "ms",
+		RequestID: "11111111-1111-4111-8111-111111111111",
+	}
+
+	_, first, err := m.CreateService(ctx, cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	cfg.Fields = rawFields(map[string]string{"tier": "ENTERPRISE"})
+
+	if _, _, err := m.PatchService(ctx, cfg, []string{"tier"}); err != nil {
+		t.Fatal(err)
+	}
+
+	got, retry, err := m.CreateService(ctx, cfg)
+	if err != nil || first.Name != retry.Name || string(got.Fields["tier"]) != `"DEVELOPER"` {
+		t.Fatalf("replay: %+v, %+v, %v", got, retry, err)
+	}
+
+	cfg.Project = "other"
+
+	other, _, err := m.CreateService(ctx, cfg)
+	if err != nil || other.Project != cfg.Project {
+		t.Fatalf("other project: %+v, %v", other, err)
 	}
 }

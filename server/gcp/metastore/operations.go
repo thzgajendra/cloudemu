@@ -3,41 +3,29 @@ package metastore
 import (
 	"encoding/json"
 	"net/http"
-	"strconv"
 	"strings"
 
-	cerrors "github.com/stackshy/cloudemu/v2/errors"
-	"github.com/stackshy/cloudemu/v2/internal/pagination"
 	"github.com/stackshy/cloudemu/v2/server/wire/gcprest"
 	msdriver "github.com/stackshy/cloudemu/v2/services/metastore/driver"
 )
 
 const (
 	defaultPageSize = 500
-	maxPageSize     = 500
+	maxPageSize     = 1000
 )
 
-// createService handles POST .../services?serviceId=. The id is the query param,
-// falling back to the trailing segment of the body name. The seed hook mints the
-// output-only fields (endpointUri, state, stateMessage, artifactGcsUri, uid) and
-// fills the top-level server defaults (port, databaseType, releaseChannel, tier)
-// so a later GET is stable, the classic Dataproc Metastore drift point. The
-// operation completes inline.
+// createService takes the required serviceId from the query. The provider
+// seeds computed fields once so the inline operation and later GETs agree.
 func (h *Handler) createService(w http.ResponseWriter, r *http.Request, rt route) {
-	fields, bodyName, ok := decodeBody(w, r)
+	fields, ok := decodeBody(w, r)
 	if !ok {
 		return
 	}
 
 	id := r.URL.Query().Get(serviceIDParam)
-	if id == "" {
-		id = lastSegment(bodyName)
-	}
-
-	seedService(fields, resourceName(rt.project, rt.location, id))
 
 	res, op, err := h.db.CreateService(r.Context(), &msdriver.Config{
-		Project: rt.project, Location: rt.location, ID: id, Fields: fields,
+		Project: rt.project, Location: rt.location, ID: id, Fields: fields, RequestID: r.URL.Query().Get("requestId"),
 	})
 	if err != nil {
 		gcprest.WriteCErr(w, err)
@@ -58,8 +46,7 @@ func (h *Handler) getService(w http.ResponseWriter, r *http.Request, rt route) {
 	writeService(w, res)
 }
 
-// listServices handles GET .../services, scoped to the request's project+
-// location and ordered by resource name.
+// listServices filters and orders the project or location before paging.
 func (h *Handler) listServices(w http.ResponseWriter, r *http.Request, rt route) {
 	all, err := h.db.ListServices(r.Context(), rt.project, rt.location)
 	if err != nil {
@@ -67,36 +54,22 @@ func (h *Handler) listServices(w http.ResponseWriter, r *http.Request, rt route)
 		return
 	}
 
-	page, err := pagination.KeyedPage(all,
-		func(v msdriver.Resource) []string { return []string{v.ID, v.Location} }, pagination.Ascending,
-		r.URL.Query().Get("pageToken"), pageSize(r))
+	items, next, err := servicePage(all, r.URL.Query())
 	if err != nil {
-		gcprest.WriteCErr(w, cerrors.New(cerrors.InvalidArgument, "invalid pageToken"))
+		gcprest.WriteCErr(w, err)
 		return
 	}
 
-	items := make([]json.RawMessage, 0, len(page.Items))
-
-	for i := range page.Items {
-		raw, mErr := toResourceJSON(&page.Items[i])
-		if mErr != nil {
-			gcprest.WriteCErr(w, cerrors.New(cerrors.Internal, mErr.Error()))
-			return
-		}
-
-		items = append(items, raw)
-	}
-
-	gcprest.WriteJSON(w, http.StatusOK, map[string]any{
-		"services":      items,
-		"nextPageToken": page.NextPageToken,
-	})
+	gcprest.WriteJSON(w, http.StatusOK, struct {
+		Services      []json.RawMessage `json:"services,omitempty"`
+		NextPageToken string            `json:"nextPageToken,omitempty"`
+	}{items, next})
 }
 
-// patchService handles PATCH .../services/{id}?updateMask=. Only the masked
-// top-level fields mutate. The operation completes inline.
+// patchService passes complete paths to the provider so nested updates
+// preserve unmasked siblings. The operation completes inline.
 func (h *Handler) patchService(w http.ResponseWriter, r *http.Request, rt route) {
-	fields, _, ok := decodeBody(w, r)
+	fields, ok := decodeBody(w, r)
 	if !ok {
 		return
 	}
@@ -147,27 +120,4 @@ func parseMask(raw string) []string {
 	}
 
 	return out
-}
-
-// lastSegment returns the trailing path segment of a resource name.
-func lastSegment(name string) string {
-	if i := strings.LastIndex(name, "/"); i >= 0 {
-		return name[i+1:]
-	}
-
-	return name
-}
-
-// pageSize reads ?pageSize, clamping to a sane default and ceiling.
-func pageSize(r *http.Request) int {
-	n, err := strconv.Atoi(r.URL.Query().Get("pageSize"))
-	if err != nil || n <= 0 {
-		return defaultPageSize
-	}
-
-	if n > maxPageSize {
-		return maxPageSize
-	}
-
-	return n
 }

@@ -1,11 +1,15 @@
 package metastore_test
 
 import (
+	"bytes"
 	"context"
+	"errors"
+	"fmt"
 	"net/http/httptest"
 	"strings"
 	"testing"
 
+	"google.golang.org/api/googleapi"
 	metastore "google.golang.org/api/metastore/v1"
 	"google.golang.org/api/option"
 
@@ -259,5 +263,207 @@ func TestSDKServiceNotFoundAndDuplicate(t *testing.T) {
 
 	if _, err := svc.Projects.Locations.Services.Create(parent, c).ServiceId("dup").Do(); err == nil {
 		t.Fatalf("expected ALREADY_EXISTS on duplicate create")
+	}
+}
+
+const (
+	sdkParent = "projects/mock-project/locations/us-central1"
+	sdkName   = sdkParent + "/services/ms"
+)
+
+func sdkService(t *testing.T, body *metastore.Service) *metastore.ProjectsLocationsServicesService {
+	t.Helper()
+
+	client, _ := newSDKClient(t)
+	api := client.Projects.Locations.Services
+
+	if _, err := api.Create(sdkParent, body).ServiceId("ms").Do(); err != nil {
+		t.Fatal(err)
+	}
+
+	return api
+}
+
+func wantStatus(t *testing.T, err error, code int) {
+	t.Helper()
+
+	var response *googleapi.Error
+	if !errors.As(err, &response) || response.Code != code {
+		t.Fatalf("want HTTP %d, got %v", code, err)
+	}
+}
+
+func TestSDKMaskedPaths(t *testing.T) {
+	api := sdkService(t, &metastore.Service{MaintenanceWindow: &metastore.MaintenanceWindow{DayOfWeek: "MONDAY", HourOfDay: 3}})
+	before, err := api.Get(sdkName).Do()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	change := &metastore.Service{MaintenanceWindow: &metastore.MaintenanceWindow{HourOfDay: 5}, DeletionProtection: true}
+	mask := "deletion_protection,maintenanceWindow.hourOfDay,state,uid,endpointUri"
+	if _, err := api.Patch(sdkName, change).UpdateMask(mask).Do(); err != nil {
+		t.Fatal(err)
+	}
+
+	got, err := api.Get(sdkName).Do()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if !got.DeletionProtection || got.MaintenanceWindow.HourOfDay != 5 || got.MaintenanceWindow.DayOfWeek != "MONDAY" {
+		t.Errorf("masked service: %+v, window %+v", got, got.MaintenanceWindow)
+	}
+
+	if got.State != "ACTIVE" || got.Uid != before.Uid || got.EndpointUri != before.EndpointUri {
+		t.Errorf("lost computed fields: %+v", got)
+	}
+}
+
+func TestSDKProtection(t *testing.T) {
+	api := sdkService(t, &metastore.Service{DeletionProtection: true})
+	_, err := api.Delete(sdkName).Do()
+	wantStatus(t, err, 400)
+
+	if _, err := api.Get(sdkName).Do(); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestSDKListQuery(t *testing.T) {
+	api := sdkService(t, &metastore.Service{Port: 9000})
+	const other = "projects/mock-project/locations/europe-west1"
+
+	for i, port := range []int64{8000, 10000} {
+		if _, err := api.Create(other, &metastore.Service{Port: port}).ServiceId(fmt.Sprintf("ms%d", i)).Do(); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	list, err := api.List("projects/mock-project/locations/-").Filter("port >= 9000").OrderBy("port desc").Do()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if len(list.Services) != 2 || list.Services[0].Port != 10000 || list.Services[1].Name != sdkName {
+		t.Fatalf("unexpected services: %+v", list.Services)
+	}
+}
+
+func TestSDKPageSize(t *testing.T) {
+	api := sdkService(t, &metastore.Service{})
+	_, err := api.List(sdkParent).PageSize(-1).Do()
+	wantStatus(t, err, 400)
+
+	for i := range 500 {
+		if _, err := api.Create(sdkParent, &metastore.Service{}).ServiceId(fmt.Sprintf("ms%d", i)).Do(); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	list, err := api.List(sdkParent).PageSize(1000).Do()
+	if err != nil || len(list.Services) != 501 || list.NextPageToken != "" {
+		t.Fatalf("page: %v, %v", list, err)
+	}
+}
+
+func TestSDKInvalidMasks(t *testing.T) {
+	api := sdkService(t, &metastore.Service{})
+	for _, mask := range []string{"", "unknown", "network"} {
+		_, err := api.Patch(sdkName, &metastore.Service{Network: "other"}).UpdateMask(mask).Do()
+		wantStatus(t, err, 400)
+	}
+}
+
+func TestSDKInvalidCreate(t *testing.T) {
+	client, _ := newSDKClient(t)
+	api := client.Projects.Locations.Services
+
+	for _, id := range []string{"", "a", "1x", "ab-", "bad_id", strings.Repeat("a", 64)} {
+		_, err := api.Create(sdkParent, &metastore.Service{Name: sdkName}).ServiceId(id).Do()
+		wantStatus(t, err, 400)
+	}
+
+	_, err := api.Create(sdkParent, &metastore.Service{Tier: "UNKNOWN"}).ServiceId("ms").Do()
+	wantStatus(t, err, 400)
+
+	body := &metastore.Service{NullFields: []string{"Tier", "Port"}}
+	api = sdkService(t, body)
+	got, err := api.Get(sdkName).Do()
+	if err != nil || got.Port != 9083 || got.Tier != "DEVELOPER" {
+		t.Fatalf("defaults: %+v, %v", got, err)
+	}
+}
+
+func TestSDKEndpoints(t *testing.T) {
+	api := sdkService(t, &metastore.Service{HiveMetastoreConfig: &metastore.HiveMetastoreConfig{EndpointProtocol: "GRPC"}})
+	if _, err := api.Patch(sdkName, &metastore.Service{Port: 9443}).UpdateMask("port").Do(); err != nil {
+		t.Fatal(err)
+	}
+
+	got, err := api.Get(sdkName).Do()
+	if err != nil || !strings.HasPrefix(got.EndpointUri, "https://") || !strings.HasSuffix(got.EndpointUri, ":9443") {
+		t.Fatalf("endpoint: %+v, %v", got, err)
+	}
+}
+
+func TestSDKRetry(t *testing.T) {
+	client, _ := newSDKClient(t)
+	api := client.Projects.Locations.Services
+
+	for _, id := range []string{"bad", "00000000-0000-0000-0000-000000000000"} {
+		_, err := api.Create(sdkParent, &metastore.Service{}).ServiceId("ms").RequestId(id).Do()
+		wantStatus(t, err, 400)
+	}
+
+	const uuid = "aa111111-1111-4111-8111-111111111111"
+	first, err := api.Create(sdkParent, &metastore.Service{}).ServiceId("ms").RequestId(uuid).Do()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	retry, err := api.Create(sdkParent, &metastore.Service{}).ServiceId("ms").RequestId(strings.ToUpper(uuid)).Do()
+	if err != nil || retry.Name != first.Name || !bytes.Equal(first.Response, retry.Response) {
+		t.Fatalf("retry: %+v, %v", retry, err)
+	}
+}
+
+func TestSDKEmptyFields(t *testing.T) {
+	client, _ := newSDKClient(t)
+	api := client.Projects.Locations.Services
+	list, err := api.List(sdkParent).Do()
+	if err != nil || list.Services != nil {
+		t.Fatalf("empty list: %+v, %v", list, err)
+	}
+
+	op, err := api.Create(sdkParent, &metastore.Service{}).ServiceId("ms").Do()
+	if err != nil || bytes.Contains(op.Response, []byte("stateMessage")) {
+		t.Fatalf("create: %+v, %v", op, err)
+	}
+}
+
+// TestServiceWireValues covers invalid JSON field types the SDK cannot send
+// and omitted keys that decode to identical Go zero values.
+func TestServiceWireValues(t *testing.T) {
+	srv := gcpserver.NewFromProvider(cloudemu.NewGCP())
+
+	for _, tc := range []struct {
+		method, query, body string
+		status              int
+	}{
+		{"GET", "?pageSize=abc", "", 400},
+		{"POST", "?serviceId=ms", `{"tier":1.5}`, 400},
+		{"POST", "?serviceId=ms", `{"port":"text"}`, 400},
+		{"POST", "", `{"name":"projects/mock-project/locations/us-central1/services/ms"}`, 400},
+		{"GET", "", "", 200},
+	} {
+		req := httptest.NewRequest(tc.method, "/v1/"+sdkParent+"/services"+tc.query, strings.NewReader(tc.body))
+		req.Host = "metastore.googleapis.com"
+		rec := httptest.NewRecorder()
+		srv.ServeHTTP(rec, req)
+
+		if rec.Code != tc.status || (rec.Code == 200 && strings.TrimSpace(rec.Body.String()) != "{}") {
+			t.Errorf("%+v: got %d %s", tc, rec.Code, rec.Body.String())
+		}
 	}
 }

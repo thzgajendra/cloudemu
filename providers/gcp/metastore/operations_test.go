@@ -17,7 +17,7 @@ func TestOperationsSharedStore(t *testing.T) {
 		m := New(o, ops)
 
 		return func(ctx context.Context) (*msdriver.Operation, string, error) {
-			_, op, err := m.CreateService(ctx, &msdriver.Config{Project: "p", Location: "us-central1", ID: "r"})
+			_, op, err := m.CreateService(ctx, &msdriver.Config{Project: "p", Location: "us-central1", ID: "rr"})
 			if err != nil {
 				return nil, "", err
 			}

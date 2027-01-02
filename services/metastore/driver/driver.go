@@ -10,19 +10,9 @@
 //
 //	projects/{p}/locations/{region}/operations/{op}
 //
-// A metastore service carries a large set of output-only fields (endpointUri,
-// state, stateMessage, artifactGcsUri, uid, createTime, updateTime) and a set of
-// top-level server-defaulted fields (port 9083, databaseType MYSQL,
-// releaseChannel STABLE, tier). The wire layer mints the computed values once at
-// create and seeds the defaults so a client that omits them reads the same
-// values the real API fills, the classic Dataproc Metastore refresh-drift
-// point. The nested telemetryConfig/hiveMetastoreConfig blocks are Optional and
-// NOT server-defaulted (the Terraform provider models them as non-Computed
-// blocks), so they are carried through verbatim and never injected. Every
-// caller-supplied body key (network, labels, encryptionConfig, networkConfig,
-// scalingConfig, maintenanceWindow, hiveMetastoreConfig, …) is carried as Fields
-// verbatim, matching the certificatemanager/vpcaccess raw-passthrough model, so
-// deep sub-blocks need not be enumerated and cannot drift.
+// The provider fills server defaults and computed fields so clients see
+// consistent values on refresh. Optional Hive and telemetry blocks stay
+// absent when omitted, as Terraform expects.
 //
 // metadataImports, backups, federations, and any real Hive metastore data plane
 // are out of scope (see BUILDOUT_BACKLOG.md).
@@ -37,11 +27,8 @@ import (
 // Resource is one Dataproc Metastore service. Name components are stored
 // separately so the full resource name and location scoping can be rebuilt
 // without re-parsing. CreateTime/UpdateTime are derived deterministically and
-// stay stable across reads. Fields holds every caller-supplied, non-computed
-// body key verbatim, plus the computed body values seeded once at create
-// (endpointUri, state, stateMessage, artifactGcsUri, uid, and the top-level
-// server defaults port/databaseType/releaseChannel/tier), which then round-trip
-// as stable passthrough values.
+// stay stable across reads. Fields holds normalized inputs, defaults and
+// output fields, including the endpoint derived from protocol and port.
 type Resource struct {
 	Project    string
 	Location   string
@@ -52,13 +39,13 @@ type Resource struct {
 }
 
 // Config is the input to a create or patch. Fields carries the caller-supplied
-// body keys (the computed name/createTime/updateTime keys already stripped by
-// the wire layer; the output-only and server-defaulted values already seeded).
+// body. The provider ignores output-only values and fills defaults.
 type Config struct {
-	Project  string
-	Location string
-	ID       string
-	Fields   map[string]json.RawMessage
+	RequestID string
+	Project   string
+	Location  string
+	ID        string
+	Fields    map[string]json.RawMessage
 }
 
 // Operation is a completed long-running operation. Every CloudEmu mutation

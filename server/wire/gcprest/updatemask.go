@@ -1,6 +1,10 @@
 package gcprest
 
-import "strings"
+import (
+	"strings"
+
+	"github.com/stackshy/cloudemu/v2/internal/gcpmask"
+)
 
 // MaskedField reports whether an update with the given updateMask overwrites
 // the top-level field, named in its JSON form. Without a mask every field is
@@ -10,7 +14,7 @@ func MaskedField(updateMask, field string) (sub []string, ok bool) {
 	named := false
 
 	for _, path := range strings.Split(updateMask, ",") {
-		path = jsonPath(strings.TrimSpace(path))
+		path = gcpmask.JSONPath(strings.TrimSpace(path))
 		if path == "" {
 			continue
 		}
@@ -28,21 +32,4 @@ func MaskedField(updateMask, field string) (sub []string, ok bool) {
 	}
 
 	return sub, len(sub) > 0 || !named
-}
-
-// jsonPath turns a proto field path into its JSON form: backup_window becomes
-// backupWindow.
-func jsonPath(path string) string {
-	head, rest, found := strings.Cut(path, "_")
-
-	for found {
-		var word string
-
-		word, rest, found = strings.Cut(rest, "_")
-		if word != "" {
-			head += strings.ToUpper(word[:1]) + word[1:]
-		}
-	}
-
-	return head
 }

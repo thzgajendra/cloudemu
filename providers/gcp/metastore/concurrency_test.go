@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"strconv"
 	"sync"
 	"testing"
 
@@ -19,19 +20,24 @@ func TestConcurrentPatchService(t *testing.T) {
 
 	m, ctx := newMock(t), context.Background()
 	patch := func(field string, n int) *msdriver.Config {
+		value := fmt.Sprint(n)
+		if field == "labels" {
+			value = fmt.Sprintf(`{"n":"%d"}`, n)
+		}
+
 		return &msdriver.Config{
 			Project: "p", Location: "us-central1", ID: "one",
-			Fields: map[string]json.RawMessage{field: json.RawMessage(fmt.Sprintf(`"%d"`, n))},
+			Fields: map[string]json.RawMessage{field: json.RawMessage(value)},
 		}
 	}
 
-	if _, _, err := m.CreateService(ctx, patch("tier", 0)); err != nil {
+	if _, _, err := m.CreateService(ctx, patch("port", 0)); err != nil {
 		t.Fatalf("CreateService: %v", err)
 	}
 
 	var wg sync.WaitGroup
 
-	for _, field := range []string{"tier", "network"} {
+	for _, field := range []string{"port", "labels"} {
 		wg.Go(func() {
 			for n := range writes {
 				r, _, err := m.PatchService(ctx, patch(field, n), []string{field})
@@ -64,8 +70,12 @@ func TestConcurrentPatchService(t *testing.T) {
 		t.Fatalf("GetService: %v", err)
 	}
 
-	last := fmt.Sprintf("%q", fmt.Sprint(writes-1))
-	for _, field := range []string{"tier", "network"} {
+	last := strconv.Itoa(writes - 1)
+	for _, field := range []string{"port", "labels"} {
+		if field == "labels" {
+			last = fmt.Sprintf(`{"n":"%s"}`, last)
+		}
+
 		if string(got.Fields[field]) != last {
 			t.Errorf("%s = %s, want %s", field, got.Fields[field], last)
 		}
