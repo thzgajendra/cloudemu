@@ -226,28 +226,18 @@ func (h *Handler) deleteRepository(w http.ResponseWriter, r *http.Request, rt *r
 func repositoryJSON(repo *dfdriver.Repository) map[string]any {
 	m := map[string]any{"name": repoResourceName(repo.Project, repo.Location, repo.ID)}
 
-	if repo.CreateTime != "" {
-		m["createTime"] = repo.CreateTime
-	}
-
-	if repo.DisplayName != "" {
-		m["displayName"] = repo.DisplayName
+	for field, value := range map[string]string{
+		"createTime": repo.CreateTime, "displayName": repo.DisplayName, "serviceAccount": repo.ServiceAccount,
+		"kmsKeyName": repo.KmsKeyName, "npmrcEnvironmentVariablesSecretVersion": repo.NpmrcEnvironmentVariablesSecretVersion,
+		"containingFolder": repo.ContainingFolder,
+	} {
+		if value != "" {
+			m[field] = value
+		}
 	}
 
 	if len(repo.Labels) > 0 {
 		m["labels"] = repo.Labels
-	}
-
-	if repo.ServiceAccount != "" {
-		m["serviceAccount"] = repo.ServiceAccount
-	}
-
-	if repo.KmsKeyName != "" {
-		m["kmsKeyName"] = repo.KmsKeyName
-	}
-
-	if repo.NpmrcEnvironmentVariablesSecretVersion != "" {
-		m["npmrcEnvironmentVariablesSecretVersion"] = repo.NpmrcEnvironmentVariablesSecretVersion
 	}
 
 	if len(repo.GitRemoteSettings) > 0 {
@@ -256,10 +246,6 @@ func repositoryJSON(repo *dfdriver.Repository) map[string]any {
 
 	if len(repo.WorkspaceCompilationOverrides) > 0 {
 		m["workspaceCompilationOverrides"] = repo.WorkspaceCompilationOverrides
-	}
-
-	if repo.ContainingFolder != "" {
-		m["containingFolder"] = repo.ContainingFolder
 	}
 
 	if len(repo.EndUserAuthConfig) > 0 {
