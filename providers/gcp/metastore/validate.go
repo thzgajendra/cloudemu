@@ -2,6 +2,7 @@ package metastore
 
 import (
 	"encoding/json"
+	"math"
 	"slices"
 	"strconv"
 	"strings"
@@ -36,6 +37,18 @@ func validateEnums(out object) error {
 	return nil
 }
 
+// int32Input reads a port in any proto JSON form: 9000, "9000" or 9e3.
+func int32Input(raw json.RawMessage) (json.RawMessage, error) {
+	text := strings.Trim(string(raw), `"`)
+
+	n, err := strconv.ParseFloat(text, 64)
+	if err != nil || !json.Valid([]byte(text)) || n != math.Trunc(n) || n < math.MinInt32 || n > math.MaxInt32 {
+		return nil, gcperr.Invalid("port must be an int32")
+	}
+
+	return json.RawMessage(strconv.FormatInt(int64(n), 10)), nil
+}
+
 // serviceInput drops null and computed fields before applying defaults or a mask.
 func serviceInput(fields object) (object, error) {
 	out, err := messageInput(fields, "")
@@ -48,12 +61,12 @@ func serviceInput(fields object) (object, error) {
 	}
 
 	if raw := out["port"]; raw != nil {
-		port, e := strconv.ParseInt(strings.Trim(string(raw), `"`), 10, 32)
+		port, e := int32Input(raw)
 		if e != nil {
-			return nil, gcperr.Invalid("port must be an int32")
+			return nil, e
 		}
 
-		out["port"] = json.RawMessage(strconv.FormatInt(port, 10))
+		out["port"] = port
 	}
 
 	if raw := out["deletionProtection"]; raw != nil && string(raw) != jsonTrue && string(raw) != "false" {
@@ -96,6 +109,10 @@ func messageInput(fields object, prefix string) (object, error) {
 			if err != nil {
 				return nil, gcperr.Invalid("invalid message " + path)
 			}
+		}
+
+		if _, twice := out[name]; twice {
+			return nil, gcperr.Invalid("service field " + path + " is given twice")
 		}
 
 		out[name] = value

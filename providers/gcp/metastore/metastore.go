@@ -250,6 +250,7 @@ func (m *Mock) update(cfg *msdriver.Config, key string, fields object, mask []st
 		return nil, err
 	}
 
+	seedString(r.Fields, "tier", defaultTier)
 	seedInt(r.Fields, "port", defaultPort)
 	refreshEndpoint(r.Fields, key)
 	r.UpdateTime = m.opts.Clock.Now().UTC()

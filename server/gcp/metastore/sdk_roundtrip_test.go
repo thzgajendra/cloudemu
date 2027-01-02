@@ -467,3 +467,47 @@ func TestServiceWireValues(t *testing.T) {
 		}
 	}
 }
+
+func TestServiceMaskDetails(t *testing.T) {
+	srv := gcpserver.NewFromProvider(cloudemu.NewGCP())
+	do := func(method, path, body string, want int) string {
+		t.Helper()
+
+		req := httptest.NewRequest(method, "/v1/"+sdkParent+"/services"+path, strings.NewReader(body))
+		req.Host = "metastore.googleapis.com"
+		rec := httptest.NewRecorder()
+		srv.ServeHTTP(rec, req)
+
+		if rec.Code != want {
+			t.Errorf("%s %s %s = %d %s, want %d", method, path, body, rec.Code, rec.Body.String(), want)
+		}
+
+		return strings.ReplaceAll(rec.Body.String(), " ", "")
+	}
+
+	do("POST", "?serviceId=ms", `{"port":9e3,"labels":{"a_b":"1","c":"2"},
+		"networkConfig":{"consumers":[{"subnetwork":"s"}]}}`, 200)
+	do("PATCH", "/ms?updateMask=labels.a_b", `{"labels":{"a_b":"3","c":"9"}}`, 200)
+	do("PATCH", "/ms?updateMask=networkConfig", `{"networkConfig":{"consumers":[{"subnetwork":"s","endpointUri":"x"}]}}`, 200)
+	do("PATCH", "/ms?updateMask=networkConfig", `{"networkConfig":{"consumers":[{"subnetwork":"other"}]}}`, 400)
+	do("PATCH", "/ms?updateMask=tier,scheduledBackup.latestBackup.state", `{"tier":"ENTERPRISE"}`, 200)
+
+	got := do("GET", "/ms", "", 200)
+	for _, want := range []string{`"port":9000`, `"a_b":"3"`, `"c":"2"`, `"tier":"ENTERPRISE"`} {
+		if !strings.Contains(got, want) {
+			t.Errorf("service %s has no %s", got, want)
+		}
+	}
+
+	do("PATCH", "/ms?updateMask=labels.c", `{}`, 200)
+	do("PATCH", "/ms?updateMask=labels.", `{}`, 400)
+	do("PATCH", "/ms?updateMask=port", `{"port":9000} trailing`, 400)
+	do("PATCH", "/ms?updateMask=port", `{"port":9000.5}`, 400)
+	do("POST", "?serviceId=twice", `{"releaseChannel":"CANARY","release_channel":"STABLE"}`, 400)
+	do("PATCH", "/ms?updateMask=*", `{"labels":{"d":"4"}}`, 200)
+
+	got = do("GET", "/ms", "", 200)
+	if !strings.Contains(got, `"tier":"DEVELOPER"`) || !strings.Contains(got, `"labels":{"d":"4"}`) {
+		t.Errorf("after a full replacement: %s", got)
+	}
+}

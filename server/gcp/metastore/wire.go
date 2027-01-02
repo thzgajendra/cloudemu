@@ -6,10 +6,14 @@ import (
 	"time"
 
 	cerrors "github.com/stackshy/cloudemu/v2/errors"
+	"github.com/stackshy/cloudemu/v2/server/wire"
 	"github.com/stackshy/cloudemu/v2/server/wire/gcpenum"
 	"github.com/stackshy/cloudemu/v2/server/wire/gcprest"
 	msdriver "github.com/stackshy/cloudemu/v2/services/metastore/driver"
 )
+
+// maxBodyBytes caps a decoded request body.
+const maxBodyBytes = 8 << 20
 
 // operationJSON mirrors google.longrunning.Operation. Mutating ops complete
 // inline, so `done` is always true; `response` carries the resulting service
@@ -25,6 +29,18 @@ type operationJSON struct {
 // their names. Only declared paths are enums, even in a body with map keys.
 func decodeBody(w http.ResponseWriter, r *http.Request) (map[string]json.RawMessage, bool) {
 	fields := map[string]json.RawMessage{}
+
+	// The enum rewrite reads the first JSON value only, so check the whole body.
+	raw, err := wire.PeekBody(r, maxBodyBytes)
+	if err == nil {
+		err = json.Unmarshal(raw, &fields)
+	}
+
+	if err != nil {
+		gcprest.WriteCErr(w, cerrors.New(cerrors.InvalidArgument, err.Error()))
+		return nil, false
+	}
+
 	if !gcpenum.DecodeJSON(w, r, &fields, enumFields()) {
 		return nil, false
 	}
