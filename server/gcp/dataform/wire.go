@@ -3,6 +3,8 @@ package dataform
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"strconv"
@@ -90,6 +92,8 @@ func decodeBody(w http.ResponseWriter, r *http.Request, v any) bool {
 	return true
 }
 
+var errFieldTwice = errors.New("field is given twice")
+
 // unmarshalStrict decodes the object raw into v and fails on a field v lacks.
 func unmarshalStrict(raw []byte, v any) error {
 	var fields map[string]json.RawMessage
@@ -98,8 +102,14 @@ func unmarshalStrict(raw []byte, v any) error {
 	}
 
 	named := make(map[string]json.RawMessage, len(fields))
+
 	for k, val := range fields {
-		named[gcprest.JSONName(k)] = val
+		name := gcprest.JSONName(k)
+		if _, twice := named[name]; twice {
+			return fmt.Errorf("%w: %q", errFieldTwice, name)
+		}
+
+		named[name] = val
 	}
 
 	out, err := json.Marshal(named)

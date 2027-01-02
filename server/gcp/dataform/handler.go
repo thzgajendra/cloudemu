@@ -106,8 +106,11 @@ func parseRoute(urlPath string) (route, bool) {
 	case minParts: // repositories collection
 		return rt, true
 	case minParts + 1: // repositories/{repo} item
-		rt.repo, rt.verb, _ = strings.Cut(parts[5], ":")
-		return rt, rt.repo != ""
+		var colon bool
+
+		rt.repo, rt.verb, colon = strings.Cut(parts[5], ":")
+
+		return rt, rt.repo != "" && (rt.verb != "" || !colon)
 	default:
 		return route{}, false
 	}

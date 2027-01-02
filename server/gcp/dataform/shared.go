@@ -6,6 +6,7 @@ import (
 
 	"github.com/stackshy/cloudemu/v2/server/gcp/sharedpath"
 	"github.com/stackshy/cloudemu/v2/server/wire"
+	"github.com/stackshy/cloudemu/v2/server/wire/gcprest"
 )
 
 // Artifact Registry (and Secure Source Manager) serve the same
@@ -59,6 +60,10 @@ func bodyLooksLikeDataform(r *http.Request) bool {
 	var probe map[string]json.RawMessage
 	if json.Unmarshal(raw, &probe) != nil {
 		return false
+	}
+
+	for k, v := range probe {
+		probe[gcprest.JSONName(k)] = v
 	}
 
 	if _, has := probe["format"]; has {

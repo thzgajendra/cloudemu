@@ -229,6 +229,10 @@ func TestRepositoryBodiesAndIDs(t *testing.T) {
 		{"no repositoryId", http.MethodPost, collPath, map[string]any{"name": "fromname"}},
 		{"slash in id", http.MethodPost, collPath + "?repositoryId=a%2Fb", map[string]any{}},
 		{"bad pageSize", http.MethodGet, collPath + "?pageSize=x", nil},
+		{"field given twice", http.MethodPatch, collPath + "/r1", map[string]any{"displayName": "a", "display_name": "b"}},
+		{"nested field given twice", http.MethodPatch, collPath + "/r1", map[string]any{"gitRemoteSettings": map[string]any{
+			"url": "u", "defaultBranch": "a", "default_branch": "b",
+		}}},
 		{"bad orderBy", http.MethodGet, collPath + "?orderBy=size", nil},
 	}
 
@@ -237,4 +241,11 @@ func TestRepositoryBodiesAndIDs(t *testing.T) {
 			t.Errorf("%s: status %d body %s, want 400", tc.name, status, raw)
 		}
 	}
+
+	// A colon without a verb is not the repository itself.
+	if status, raw := do(t, ts, http.MethodDelete, collPath+"/r1:", nil); status == http.StatusOK {
+		t.Errorf("delete of r1: = %d %s", status, raw)
+	}
+
+	doOK(t, ts, http.MethodGet, collPath+"/r1", nil, &got)
 }

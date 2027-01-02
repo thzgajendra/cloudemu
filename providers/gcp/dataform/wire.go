@@ -123,19 +123,31 @@ func camelCase(s string) string {
 	return head
 }
 
-// camelNames renames every key of the objects in v to its JSON name.
-func camelNames(v any) any {
+// camelNames renames every key of the objects in v to its JSON name. It fails
+// when two keys have the same name, as defaultBranch and default_branch.
+func camelNames(v any) (any, error) {
 	obj, ok := v.(map[string]any)
 	if !ok {
-		return v
+		return v, nil
 	}
 
 	out := make(map[string]any, len(obj))
+
 	for k, val := range obj {
-		out[camelCase(k)] = camelNames(val)
+		name := camelCase(k)
+		if _, twice := out[name]; twice {
+			return nil, cerrors.Newf(cerrors.InvalidArgument, "field %q is given twice", name)
+		}
+
+		named, err := camelNames(val)
+		if err != nil {
+			return nil, err
+		}
+
+		out[name] = named
 	}
 
-	return out
+	return out, nil
 }
 
 func unset(raw json.RawMessage) bool {
@@ -156,7 +168,12 @@ func parseBlock[T any](field string, raw json.RawMessage) (*T, error) {
 		return nil, invalidBlock(field, err)
 	}
 
-	named, err := json.Marshal(camelNames(v))
+	v, err := camelNames(v)
+	if err != nil {
+		return nil, invalidBlock(field, err)
+	}
+
+	named, err := json.Marshal(v)
 	if err != nil {
 		return nil, invalidBlock(field, err)
 	}
