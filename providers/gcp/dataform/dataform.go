@@ -34,6 +34,8 @@ const (
 	// createTimeFormat is the RFC 3339 layout Dataform stamps createTime with.
 	createTimeFormat = time.RFC3339Nano
 
+	nameField = "name"
+
 	// the fields of a repository a patch may name.
 	maskDisplayName      = "displayName"
 	maskLabels           = "labels"
@@ -296,9 +298,9 @@ func (m *Mock) ListRepositoriesPage(ctx context.Context, project, location strin
 // nameOrder reads an orderBy, which can only name the name field.
 func nameOrder(orderBy string) (func(a, b []string) int, error) {
 	switch strings.Join(strings.Fields(orderBy), " ") {
-	case "", "name", "name asc":
+	case "", nameField, nameField + " asc":
 		return pagination.Ascending, nil
-	case "name desc":
+	case nameField + " desc":
 		return pagination.Descending, nil
 	default:
 		return nil, cerrors.Newf(cerrors.InvalidArgument, "invalid orderBy %q: only name, asc or desc, is supported", orderBy)

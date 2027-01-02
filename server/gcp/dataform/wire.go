@@ -17,6 +17,13 @@ import (
 // maxBodyBytes caps a decoded request body.
 const maxBodyBytes = 8 << 20
 
+// Repository fields that the body probe and the response both name.
+const (
+	fieldServiceAccount = "serviceAccount"
+	fieldNpmrc          = "npmrcEnvironmentVariablesSecretVersion"
+	fieldFolder         = "containingFolder"
+)
+
 // repoResourceName rebuilds a repository's full resource name; it must match the
 // driver's stable name.
 func repoResourceName(project, location, id string) string {
@@ -227,9 +234,9 @@ func repositoryJSON(repo *dfdriver.Repository) map[string]any {
 	m := map[string]any{"name": repoResourceName(repo.Project, repo.Location, repo.ID)}
 
 	for field, value := range map[string]string{
-		"createTime": repo.CreateTime, "displayName": repo.DisplayName, "serviceAccount": repo.ServiceAccount,
-		"kmsKeyName": repo.KmsKeyName, "npmrcEnvironmentVariablesSecretVersion": repo.NpmrcEnvironmentVariablesSecretVersion,
-		"containingFolder": repo.ContainingFolder,
+		"createTime": repo.CreateTime, "displayName": repo.DisplayName, fieldServiceAccount: repo.ServiceAccount,
+		"kmsKeyName": repo.KmsKeyName, fieldNpmrc: repo.NpmrcEnvironmentVariablesSecretVersion,
+		fieldFolder: repo.ContainingFolder,
 	} {
 		if value != "" {
 			m[field] = value

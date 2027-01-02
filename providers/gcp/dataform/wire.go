@@ -64,7 +64,7 @@ func mutableFields() fieldTree {
 // unwritable are the output only and input only fields; a patch ignores them.
 func unwritable() []string {
 	return []string{
-		"name", "createTime", "dataEncryptionState", "internalMetadata", "teamFolderName", "setAuthenticatedUserAdmin",
+		nameField, "createTime", "dataEncryptionState", "internalMetadata", "teamFolderName", "setAuthenticatedUserAdmin",
 		maskGitRemote + ".effectiveDefaultBranch", maskGitRemote + ".tokenStatus",
 	}
 }
