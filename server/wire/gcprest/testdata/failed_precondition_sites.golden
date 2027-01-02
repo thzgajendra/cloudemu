@@ -18,9 +18,9 @@ providers/gcp/artifactregistry DeleteRepository | FailedPrecondition |  | 400 fa
 providers/gcp/artifactregistry PatchTag | FailedPrecondition |  | 400 failedPrecondition | repository %q has immutable tags; tag %q cannot be updated
 providers/gcp/artifactregistry UntagImage | FailedPrecondition |  | 400 failedPrecondition | repository %q has immutable tags; tag %q cannot be deleted
 providers/gcp/artifactregistry checkTagMutability | FailedPrecondition |  | 400 failedPrecondition | tag %q already exists and repository has IMMUTABLE tag mutability
-providers/gcp/backupdr DeleteBackupVault | FailedPrecondition |  | 400 failedPrecondition | backup vault %q contains %d backups; set force=true to delete it with its data sources
 providers/gcp/backupdr checkLock | FailedPrecondition |  | 400 failedPrecondition | backup vault %q is locked since %s; backupMinimumEnforcedRetentionDuration can only be increased (currently %s)
 providers/gcp/backupdr checkLock | FailedPrecondition |  | 400 failedPrecondition | backup vault %q is locked since %s; effectiveTime cannot be changed
+providers/gcp/backupdr remove | FailedPrecondition |  | 400 failedPrecondition | backup vault %q contains %d backups; set force=true to delete it with its data sources
 providers/gcp/backupdr staleEtagErr | Aborted | (Reason) | 409 aborted | backup vault %q: %s
 providers/gcp/bigquery DeleteDataset | FailedPrecondition | resourceInUse | 400 resourceInUse | dataset %s:%s is still in use; set deleteContents to delete it with its tables
 providers/gcp/bigquery checkEtag | FailedPrecondition | conditionNotMet | 412 conditionNotMet | Precondition check failed.
