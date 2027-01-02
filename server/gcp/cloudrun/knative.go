@@ -1,7 +1,6 @@
 package cloudrun
 
 import (
-	"cmp"
 	"context"
 	"encoding/json"
 	"net/http"
@@ -120,10 +119,17 @@ func (k *knRequest) path(location string) *crPath {
 }
 
 // labeled is k addressing the location a manifest is labeled with, when the host
-// names no region. A create reads that label, so a replace does too.
-func (k *knRequest) labeled(labels map[string]string) *knRequest {
+// names no region. A create reads that label, so a replace does too. inScope
+// finds a resource that was created without a region: it answers for the label's.
+func (k *knRequest) labeled(labels map[string]string, inScope func(project, location, id string) (string, bool)) *knRequest {
 	cp := *k
-	cp.region = cmp.Or(k.region, labels[labelLocation])
+	if label := labels[labelLocation]; k.region == "" && label != "" {
+		cp.region = label
+
+		if name, ok := inScope(k.project, label, k.name); ok {
+			_, cp.region, _ = nameScope(name)
+		}
+	}
 
 	return &cp
 }

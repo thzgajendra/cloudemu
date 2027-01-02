@@ -302,6 +302,10 @@ func validateProbe(at string, p *driver.Probe, limit int) error {
 		return cerrors.Newf(cerrors.InvalidArgument, "%s.failureThreshold: must be at least 1, got %d.", at, p.FailureThreshold)
 	}
 
+	if p.SuccessThreshold < 0 {
+		return cerrors.Newf(cerrors.InvalidArgument, "%s.successThreshold: must be at least 1, got %d.", at, p.SuccessThreshold)
+	}
+
 	if p.TimeoutSeconds > p.PeriodSeconds {
 		return cerrors.Newf(cerrors.InvalidArgument, "%s.timeoutSeconds: %d must not be greater than periodSeconds, %d.",
 			at, p.TimeoutSeconds, p.PeriodSeconds)

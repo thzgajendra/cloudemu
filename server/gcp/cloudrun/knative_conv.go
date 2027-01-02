@@ -40,7 +40,6 @@ const (
 	execEnvPrefix = "EXECUTION_ENVIRONMENT_"
 	ingressPrefix = "INGRESS_TRAFFIC_"
 	trueValue     = "true"
-	falseValue    = "false"
 	statusTrue    = "True"
 	statusFalse   = "False"
 	condReadyType = "Ready"
@@ -81,6 +80,16 @@ func takeAnnotation(m map[string]string, key string) string {
 	delete(m, key)
 
 	return v
+}
+
+// takeFlag removes key from m and reports whether it is on. gcloud writes some
+// flags as "True".
+func takeFlag(m map[string]string, key string) bool { return isTrue(takeAnnotation(m, key)) }
+
+func isTrue(v string) bool {
+	on, err := strconv.ParseBool(v)
+
+	return err == nil && on
 }
 
 // copyAnnotations copies m into a map that is never nil.
@@ -132,7 +141,7 @@ func serviceConfigFromV1(k *knRequest, body *knService) driver.ServiceConfig {
 		Description:        takeAnnotation(ann, annDescription),
 		Ingress:            ingressFromV1(takeAnnotation(ann, annIngress)),
 		LaunchStage:        takeAnnotation(ann, annLaunchStage),
-		InvokerIAMDisabled: takeAnnotation(ann, annInvokerOff) == trueValue,
+		InvokerIAMDisabled: takeFlag(ann, annInvokerOff),
 		MinInstances:       minCount,
 		Labels:             labels,
 		Traffic:            trafficFromV1(body.Spec.Traffic),
@@ -161,7 +170,7 @@ func templateFromV1(cfg *driver.ServiceConfig, t *knRevisionTemplate) {
 	cfg.Revision = t.Metadata.Name
 	cfg.TemplateLabels = maps.Clone(t.Metadata.Labels)
 	cfg.Scaling = scalingFromV1(ann)
-	cfg.SessionAffinity = takeAnnotation(ann, annAffinity) == trueValue
+	cfg.SessionAffinity = takeFlag(ann, annAffinity)
 	cfg.ExecutionEnvironment = execEnvFromV1(takeAnnotation(ann, annExecEnv))
 	cfg.VPCAccess = vpcFromV1(ann)
 	cfg.ServiceAccount = t.Spec.ServiceAccountName
@@ -238,12 +247,13 @@ func applyCPUAnnotations(cs []driver.Container, ann map[string]string) {
 	}
 
 	if throttling != "" {
-		idle := throttling != falseValue
+		throttled, err := strconv.ParseBool(throttling)
+		idle := err != nil || throttled
 		cs[0].Resources.CPUIdle = &idle
 	}
 
 	if boost != "" {
-		on := boost == trueValue
+		on := isTrue(boost)
 		cs[0].Resources.StartupCPUBoost = &on
 	}
 }

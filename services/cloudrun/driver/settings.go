@@ -150,6 +150,7 @@ type Probe struct {
 	TimeoutSeconds      int              `json:"timeoutSeconds,omitempty"`
 	PeriodSeconds       int              `json:"periodSeconds,omitempty"`
 	FailureThreshold    int              `json:"failureThreshold,omitempty"`
+	SuccessThreshold    int              `json:"successThreshold,omitempty"` // of a readiness probe
 	HTTPGet             *HTTPGetAction   `json:"httpGet,omitempty"`
 	TCPSocket           *TCPSocketAction `json:"tcpSocket,omitempty"`
 	GRPC                *GRPCAction      `json:"grpc,omitempty"`

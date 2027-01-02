@@ -397,7 +397,7 @@ func (a *API) ListServicesIn(ctx context.Context, project string, location strin
 		return a.Mock.ListServicesIn(ctx, project, location)
 	}
 
-	return intercept.Call1(ctx, a.chain, config.Op{Service: "cloudrun", Native: a.native, Operation: "ListServicesIn", CanFail: true},
+	return intercept.Call1(ctx, a.chain, config.Op{Service: "cloudrun", Native: a.native, Operation: "ListServices", CanFail: true},
 		func() map[string]any { return map[string]any{"project": project, "location": location} },
 		func(ctx context.Context) ([]driver.Service, error) {
 			return a.Mock.ListServicesIn(ctx, project, location)

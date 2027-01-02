@@ -508,3 +508,43 @@ func TestV1MalformedAnnotationRefused(t *testing.T) {
 	got, _ := getJSON(t, url+"/v2/"+parent+"/services/web")
 	wantFields(t, "stored", parseJSON(t, `{"scaling":{"maxInstanceCount":7}}`), got)
 }
+
+// TestReadinessSuccessThreshold sends the threshold of a readiness probe, which
+// Terraform sets, through both APIs. gcloud writes its flags as "True".
+func TestReadinessSuccessThreshold(t *testing.T) {
+	_, url := newRunWithURL(t)
+	probe := `"readinessProbe":{"httpGet":{"path":"/"},"successThreshold":3}`
+
+	code, body := rawCall(t, http.MethodPost, url+"/v2/"+parent+"/services?serviceId=two",
+		`{"template":{"containers":[{"image":"i",`+probe+`}]}}`)
+	if code != http.StatusOK {
+		t.Fatalf("v2 create = %d %s", code, body)
+	}
+
+	code, body = rawCall(t, http.MethodPost, url+"/apis/serving.knative.dev/v1/namespaces/"+project+"/services",
+		`{"apiVersion":"serving.knative.dev/v1","kind":"Service","metadata":{"name":"one",
+			"annotations":{"run.googleapis.com/default-url-disabled":"True"}},"spec":{"template":{
+			"metadata":{"annotations":{"run.googleapis.com/health-check-disabled":"True"}},
+			"spec":{"containers":[{"image":"i",`+probe+`}]}}}}`)
+	if code != http.StatusOK && code != http.StatusCreated {
+		t.Fatalf("v1 create = %d %s", code, body)
+	}
+
+	for _, id := range []string{"one", "two"} {
+		code, body = rawCall(t, http.MethodGet, url+"/v2/"+parent+"/services/"+id, "")
+		if code != http.StatusOK || !strings.Contains(string(body), `"successThreshold":3`) {
+			t.Errorf("%s = %d %s", id, code, body)
+		}
+
+		if id == "one" && (!strings.Contains(string(body), `"defaultUriDisabled":true`) ||
+			!strings.Contains(string(body), `"healthCheckDisabled":true`)) {
+			t.Errorf("flags written as True were dropped: %s", body)
+		}
+	}
+
+	code, body = rawCall(t, http.MethodPost, url+"/v2/"+parent+"/services?serviceId=bad",
+		`{"template":{"containers":[{"image":"i","readinessProbe":{"httpGet":{"path":"/"},"successThreshold":-1}}]}}`)
+	if code != http.StatusBadRequest || !strings.Contains(string(body), "successThreshold") {
+		t.Errorf("negative threshold = %d %s", code, body)
+	}
+}

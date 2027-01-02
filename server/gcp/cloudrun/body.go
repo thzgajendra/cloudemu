@@ -203,8 +203,8 @@ func bodyMessages() map[string]string {
 		"BuildConfigurationDockerBuild":     "", // has no fields
 		"BuildConfigurationBuildpacksBuild": "buildBaseImageUri cacheImageUri environmentVariables",
 
-		"Probe": "initialDelaySeconds timeoutSeconds periodSeconds failureThreshold httpGet:HTTPGetAction " +
-			"tcpSocket:TCPSocketAction grpc:GRPCAction",
+		"Probe": "initialDelaySeconds timeoutSeconds periodSeconds failureThreshold successThreshold " +
+			"httpGet:HTTPGetAction tcpSocket:TCPSocketAction grpc:GRPCAction",
 		"HTTPGetAction":   "path httpHeaders:HTTPHeader port",
 		"HTTPHeader":      "name value",
 		"TCPSocketAction": "port",

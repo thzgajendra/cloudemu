@@ -146,6 +146,8 @@ func (m *Mock) ListServices(_ context.Context) ([]driver.Service, error) {
 // ListServicesIn returns the services of one project and location, sorted by id.
 // Unlike the lists below a service, services.list has no "-" wildcard. See
 // https://cloud.google.com/run/docs/reference/rest/v2/projects.locations.services/list.
+//
+//cloudemu:name ListServices
 func (m *Mock) ListServicesIn(ctx context.Context, project, location string) ([]driver.Service, error) {
 	if location == wildcardID {
 		return nil, cerrors.New(cerrors.InvalidArgument,

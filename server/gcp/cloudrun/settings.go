@@ -300,8 +300,8 @@ func serviceSettingsFromV1(cfg *driver.ServiceConfig, ann map[string]string) {
 
 	cfg.Settings = driver.ServiceSettings{
 		BinaryAuthorization: binAuthzFromV1(ann),
-		DefaultURIDisabled:  takeAnnotation(ann, annURLDisabled) == trueValue,
-		IAPEnabled:          takeAnnotation(ann, annIAP) == trueValue,
+		DefaultURIDisabled:  takeFlag(ann, annURLDisabled),
+		IAPEnabled:          takeFlag(ann, annIAP),
 	}
 }
 
@@ -361,7 +361,7 @@ func binAuthzToV1(ann map[string]string, b *driver.BinaryAuthorization) {
 func revisionSettingsFromV1(ann map[string]string, spec *knPodSpec, cs []driver.Container) driver.RevisionSettings {
 	out := driver.RevisionSettings{
 		TaskSettings:        taskSettingsFromV1(ann, spec.Volumes, spec.NodeSelector, cs),
-		HealthCheckDisabled: takeAnnotation(ann, annHealthCheck) == trueValue,
+		HealthCheckDisabled: takeFlag(ann, annHealthCheck),
 	}
 
 	switch action := takeAnnotation(ann, annRevocation); action {

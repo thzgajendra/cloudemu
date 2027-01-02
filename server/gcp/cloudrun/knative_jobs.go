@@ -232,7 +232,7 @@ func (h *Handler) knWriteJob(w http.ResponseWriter, r *http.Request, k *knReques
 	write := h.cr.CreateJob
 
 	if replace {
-		k = k.labeled(body.Metadata.Labels)
+		k = k.labeled(body.Metadata.Labels, h.cr.JobNameInScope)
 
 		existing, err := h.knJob(r, k)
 		if err != nil {

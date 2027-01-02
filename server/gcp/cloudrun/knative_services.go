@@ -86,7 +86,7 @@ func (h *Handler) knReplaceService(w http.ResponseWriter, r *http.Request, k *kn
 		return
 	}
 
-	k = k.labeled(body.Metadata.Labels)
+	k = k.labeled(body.Metadata.Labels, h.cr.ServiceNameInScope)
 
 	existing, err := h.knService(r, k)
 	if err != nil {
