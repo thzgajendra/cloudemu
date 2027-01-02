@@ -334,6 +334,13 @@ func TestVaultProtoJSON(t *testing.T) {
 			t.Errorf("%d %v", code, out)
 		}
 	}
+	e.create(t, "counts", `{"backupMinimumEnforcedRetentionDuration":"86400s","backupCount":0,"total_stored_bytes":"0"}`)
+
+	if code, out := e.do(t, http.MethodPatch, coll+"/counts?updateMask=description",
+		`{"description":"changed","backupCount":0,"deletable":true}`); code != http.StatusOK {
+		t.Errorf("patch with output-only numbers = %d %v", code, out)
+	}
+
 	e.create(t, "snake", `{"backup_minimum_enforced_retention_duration":"86400s","access_restriction":1,
  "encryption_config":{"kms_key_name":"projects/p/locations/us-central1/keyRings/r/cryptoKeys/k"}}`)
 	svc, err := backupdr.NewService(t.Context(), option.WithEndpoint(e.url+"/"), option.WithoutAuthentication())

@@ -236,16 +236,19 @@ func parseBody(raw []byte) ([]byte, error) {
 		"effective_time":                             "effectiveTime",
 		"access_restriction":                         filterAccess,
 		"encryption_config":                          "encryptionConfig",
-		"create_time":                                "createTime",
-		"update_time":                                "updateTime",
-		"service_account":                            "serviceAccount",
-		"backup_count":                               "backupCount",
-		"total_stored_bytes":                         "totalStoredBytes",
 	} {
 		if value, ok := body[proto]; ok {
 			body[name] = value
 			delete(body, proto)
 		}
+	}
+
+	// Output-only fields come back in a read-modify-write, in any JSON form.
+	for _, name := range []string{
+		filterState, "uid", "deletable", orderCreateTime, "create_time", orderUpdateTime, "update_time",
+		"serviceAccount", "service_account", "backupCount", "backup_count", "totalStoredBytes", "total_stored_bytes",
+	} {
+		delete(body, name)
 	}
 
 	if v, ok := body["encryptionConfig"]; ok {
