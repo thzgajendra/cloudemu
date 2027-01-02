@@ -177,7 +177,7 @@ func policyName(rt *route) string {
 func (h *Handler) serveVerb(w http.ResponseWriter, r *http.Request, rt *route) {
 	switch rt.verb {
 	case gcpiam.VerbGet, gcpiam.VerbSet, gcpiam.VerbTest, "commit", "fetchHistory", "readFile",
-		"queryDirectoryContents", "computeAccessTokenStatus", "fetchRemoteBranches", "move":
+		"queryDirectoryContents", "computeAccessTokenStatus", "fetchRemoteBranches", "move", "deleteLongRunning":
 	default:
 		gcprest.WriteCErr(w, cerrors.New(cerrors.NotFound, "unknown method: "+rt.verb))
 		return

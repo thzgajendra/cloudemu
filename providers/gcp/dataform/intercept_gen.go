@@ -103,7 +103,7 @@ func (a *API) ListRepositoriesPage(ctx context.Context, project string, location
 		return a.Mock.ListRepositoriesPage(ctx, project, location, q)
 	}
 
-	return intercept.Call2(ctx, a.chain, config.Op{Service: "dataform", Native: a.native, Operation: "ListRepositoriesPage", CanFail: true},
+	return intercept.Call2(ctx, a.chain, config.Op{Service: "dataform", Native: a.native, Operation: "ListRepositories", CanFail: true},
 		func() map[string]any { return map[string]any{"project": project, "location": location, "q": q} },
 		func(ctx context.Context) ([]dfdriver.Repository, string, error) {
 			return a.Mock.ListRepositoriesPage(ctx, project, location, q)

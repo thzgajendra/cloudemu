@@ -275,6 +275,8 @@ func (m *Mock) ListRepositories(_ context.Context, project, location string) ([]
 
 // ListRepositoriesPage returns one page of a location's repositories in name
 // order. The filter of the API has no documented syntax and is not applied.
+//
+//cloudemu:name ListRepositories
 func (m *Mock) ListRepositoriesPage(ctx context.Context, project, location string, q *dfdriver.ListQuery,
 ) ([]dfdriver.Repository, string, error) {
 	order, err := nameOrder(q.OrderBy)

@@ -11,6 +11,8 @@ import (
 
 	"github.com/stackshy/cloudemu/v2"
 	"github.com/stackshy/cloudemu/v2/config"
+	cerrors "github.com/stackshy/cloudemu/v2/errors"
+	"github.com/stackshy/cloudemu/v2/features/inject"
 	gcpserver "github.com/stackshy/cloudemu/v2/server/gcp"
 )
 
@@ -248,4 +250,32 @@ func TestRepositoryBodiesAndIDs(t *testing.T) {
 	}
 
 	doOK(t, ts, http.MethodGet, collPath+"/r1", nil, &got)
+}
+
+// TestListKeepsItsOperationName injects a fault by the one name both forms of
+// the list have.
+func TestListKeepsItsOperationName(t *testing.T) {
+	inj := inject.NewInjector()
+	inj.Set(inject.Rule{Operation: "ListRepositories"}, cerrors.New(cerrors.Throttled, "injected"), inject.Always{})
+
+	ts := httptest.NewServer(gcpserver.NewFromProvider(cloudemu.NewGCP(config.WithGCPProjects("p"), config.WithInterceptors(inj))))
+	t.Cleanup(ts.Close)
+
+	for _, query := range []string{"", "?pageSize=10", "?orderBy=name"} {
+		if status, raw := do(t, ts, http.MethodGet, collPath+query, nil); status != http.StatusTooManyRequests {
+			t.Errorf("list %q = %d %s, want 429", query, status, raw)
+		}
+	}
+}
+
+// TestUnsupportedVerbs answers 501 for the methods Google has and 404 for others.
+func TestUnsupportedVerbs(t *testing.T) {
+	ts := newServer(t)
+	doOK(t, ts, http.MethodPost, collPath+"?repositoryId=r1", map[string]any{}, nil)
+
+	for verb, want := range map[string]int{"deleteLongRunning": http.StatusNotImplemented, "nope": http.StatusNotFound} {
+		if status, raw := do(t, ts, http.MethodPost, collPath+"/r1:"+verb, map[string]any{}); status != want {
+			t.Errorf("%s = %d %s, want %d", verb, status, raw, want)
+		}
+	}
 }
