@@ -695,10 +695,16 @@ func TestPatchNullClearsTableField(t *testing.T) {
 		"timePartitioning":{"type":"DAY","field":"ts","expirationMs":"86400000"}}`)
 	mustDo(t, ts, http.MethodPost, tables, `{"tableReference":{"tableId":"v1"},"view":{"query":"SELECT 1"}}`)
 
-	// Clearing the schema would remove an existing column, which BigQuery refuses.
-	wantInvalid(t, ts, http.MethodPatch, tables+"/t1", `{"schema":null}`, "removing column")
+	// bq update sends a null schema with every other change. The columns stay.
+	if tbl := mustDo(t, ts, http.MethodPatch, tables+"/t1", `{"schema":null,"description":"new"}`); tbl["description"] != "new" {
+		t.Fatalf("description = %v after a PATCH with a null schema", tbl["description"])
+	}
+
+	// A schema that drops a column is still refused.
+	wantInvalid(t, ts, http.MethodPatch, tables+"/t1", `{"schema":{"fields":[]}}`, "removing column")
+
 	if fields := schemaFields(t, mustDo(t, ts, http.MethodGet, tables+"/t1", "")); len(fields) != 1 {
-		t.Fatalf("schema changed after rejected patch: %v", fields)
+		t.Fatalf("schema changed: %v", fields)
 	}
 
 	for _, field := range []string{"description", "friendlyName", "clustering", "expirationTime"} {

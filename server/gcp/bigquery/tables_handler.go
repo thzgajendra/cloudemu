@@ -217,11 +217,11 @@ func tablePatchFromBody(w http.ResponseWriter, body []byte) (*driver.TablePatch,
 		patch.Description = &v
 	}
 
-	if keys["schema"] != nil {
+	// bq update sends a null schema when it changes another field, so null is the
+	// same as no schema.
+	if wt.Schema != nil {
 		patch.SchemaSet = true
-		if wt.Schema != nil {
-			patch.Schema = fieldsFromWire(wt.Schema.Fields)
-		}
+		patch.Schema = fieldsFromWire(wt.Schema.Fields)
 	}
 
 	tablePatchSubResources(patch, &wt, keys)
